@@ -18,26 +18,135 @@
   <p><a href="index.html">← 返回首页</a></p>
 
   <h1>自动化脚本被风控拦截怎么破？LiliBrowser 指纹浏览器接入教程与避坑</h1>
-  <p class="meta">作者：LiliBrowser ｜ 2026-12-14 ｜ 分类：指纹浏览器</p>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-14 ｜ 分类：多账号防关联浏览器</p>
 
-  <p>这是第一段正文。直接把你想写的内容放在 <code>&lt;p&gt;</code> 标签里，每一段用一对 <code>&lt;p&gt;&lt;/p&gt;</code> 包起来。</p>
+  <p>在爬虫、RPA自动化或批量账号测试场景中，很多开发者都遇到过这样的头疼事：辛辛苦苦写好的 Playwright 或 Selenium 脚本，刚跑没几次就被目标网站秒弹验证码，或者直接封禁 IP。</p>
+  <p>单纯换代理往往治标不治本。因为平台风控不仅看你 IP 变没变，还在盯着你的浏览器指纹。默认的自动化浏览器带着强烈的“非人类”特征，极易触发平台警报。</p>
+  <p>今天，咱们就聊聊如何利用<storng>免费指纹浏览器 LiliBrowser</storng>，通过 CDP（Chrome DevTools Protocol）协议接入自动化脚本，破局风控拦截。</p>
 
-  <h2>小标题一</h2>
-  <p>这里写小标题下面的内容。</p>
+  <h2>为什么自动化脚本容易被风控？</h2>
+  <p>默认的自动化工具存在大量特征泄漏，常见的被检测点包括：</p>
 
   <ul>
-    <li>列表项一</li>
-    <li>列表项二</li>
-    <li>列表项三</li>
+    <li><code>navigator.webdriver</code> 属性为 <code>true</code></li>
+    <li>浏览器指纹特征过于固定且不符合常规设备（如缺失音频指纹、WebGL 特征异常）</li>
+    <li>单一 IP 频繁发起请求</li>
   </ul>
+  
+  <p>防关联浏览器（如 LiliBrowser）的介入，就是为了在底层伪装这些参数，让每次自动化请求看起来都像是一个真实用户在干净设备上的操作。</p>
+  
+  <h2>核心原理：如何与指纹浏览器结合？</h2>
+  <p>传统的脚本通常是 <code>launch()</code> 启动一个新的浏览器实例。而现在我们要让 LiliBrowser 先启动它已经伪装好的隔离环境，然后让自动化框架通过接口“接管”它。</p>
+  
+    <table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>操作阶段</th>
+    <th>传统方式 (易被风控)</th>
+    <th>接入 LiliBrowser (高隐匿性)</th>
+  </tr>
+  <tr>
+    <td>环境启动</td>
+    <td>脚本直接调起 Chrome 内核</td>
+    <td>客户端启动预设的纯净指纹环境</td>
+  </tr>
+  <tr>
+    <td>IP 代理</td>
+    <td>脚本启动时挂载代理</td>
+    <td>在环境配置中直接绑定纯净代理 IP</td>
+  </tr>
+  <tr>
+    <td>连接方式</td>
+    <td>常规启动</td>
+    <td>通过 CDP 端口无缝接管</td>
+  </tr>
+  <tr>
+    <td>指纹表现</td>
+    <td><code>webdriver</code> 特征明显</td>
+    <td>模拟真实硬件，隔离 Canvas/WebGL</td>
+  </tr>
+</table>
 
-  <h2>小标题二</h2>
-  <p>需要强调的词可以用 <strong>加粗</strong>，也可以放 <a href="https://example.com">外部链接</a>。</p>
+  <h2>LiliBrowser 接入实操教程</h2>
+  <p>为了确保自动化跑得稳，建议使用 Python 环境。以下是基于 Playwright 框架的接入示例：</p>
 
-  <blockquote>这是引用块，适合放重点结论或原话。</blockquote>
+  <p><storng>第一步：在 LiliBrowser 中准备好环境</storng></p>
+  <ol>
+    <li>下载并打开 LiliBrowser</li>
+    <li>新建一个浏览器环境，配置好你的代理 IP（建议使用纯净的住宅 IP）。</li>
+    <li>启动该环境，获取本地调试端口（假设端口为 127.0.0.1:9222）。</li>
+  </ol>
 
-  <p>图片写法（把图片和 html 放在同一仓库，例如 images/a.jpg）：</p>
-  <img src="images/a.jpg" alt="图片说明">
+  <p><storng>第二步：使用代码接管环境</storng></p>
+  <p>编写你的自动化脚本，这里以 Playwright 为例：</p>
+
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>from playwright.sync_api import sync_playwright
+
+# 1. 填入 LiliBrowser 环境启动后分配的 CDP 端口
+cdp_endpoint = "http://127.0.0.1:9222"
+
+def run_automation():
+    with sync_playwright() as p:
+        # 2. 连接到已启动的 LiliBrowser 环境（注意：不要用 launch）
+        browser = p.chromium.connect_over_cdp(cdp_endpoint)
+        
+        # 3. 获取第一个上下文（不要 new_context，否则会丢失指纹隔离）
+        context = browser.contexts[0]
+        page = context.pages[0] if context.pages else context.new_page()
+
+        # 4. 访问测试网站验证环境
+        page.goto("https://ipinfo.io")
+        
+        # 打印页面内容，检查 IP 和时区是否与代理一致
+        print(page.inner_text("body"))
+        
+        # 后续你的自动化操作代码...
+        # page.click("你的目标按钮")
+        
+        browser.close()
+
+if __name__ == "__main__":
+    run_automation()
+  
+</code></pre>
+
+<h2>自动化避坑指南：别让心血白费</h2>
+  <p>即便有了免费指纹浏览器和代理，脚本编写习惯依然决定了存活率。以下三个坑一定要避开：</p>
+<ol>
+  <li>千万不要用 <code>browser.new_context()</code></li>
+  <p>这是 Playwright 用户最容易犯的错。用 <code>connect_over_cdp</code> 连上后，直接取 <code>browser.contexts[0]</code>。如果新建 context，会导致指纹被重写，隔离环境直接失效。</p>
+  <li>指纹参数不要“朝令夕改”</li>
+  <p>同一个环境，保持稳定的指纹。今天伪造成美国设备，明天变成日本设备，这种剧烈变动在平台看来极其可疑。</p>
+  <li>注意代理的纯净度</li>
+  <p>指纹浏览器解决了设备隔离，但跨境电商浏览器和社媒防关联，必须配合干净的代理。每次启动环境，务必先打开 <code>ipinfo.io</code> 检查 IP 归属地、时区、语言是否与指纹要求匹配。</p>
+</ol>
+
+  <h2>结语</h2>
+  <p>对于需要大量并发测试、跑自动化或做矩阵号的朋友来说，LiliBrowser 提供了一个极度友好的解决方案：它不仅是一款免费指纹浏览器，而且不限环境多开，极大地降低了自动化测试的基础成本。</p>
+  <p>工具只是辅助，细节决定成败。如果你正面临自动化脚本被风控的难题，不妨从底层环境隔离做起。</p>
+  
+  <blockquote>LiliBrowser 官方下载与技术支持：https://www.lilibrowser.com</blockquote>
 
   <p><a href="index.html">← 返回首页</a></p>
 </body>
