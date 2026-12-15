@@ -1,1 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新手从 0 搭建多账号环境，怎样做到防关联？免费指纹浏览器 LiliBrowser 隔离教程</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>新手从 0 搭建多账号环境，怎样做到防关联？免费指纹浏览器 LiliBrowser 隔离教程</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-15 ｜ 分类：防关联指纹浏览器</p>
+
+  <p>多账号运营被平台判定关联，根源往往不在“账号本身”，而在<storng>设备指纹和网络出口的重合</storng>。换 IP、清缓存、开无痕，都改变不了浏览器底层的 Canvas、WebGL、硬件参数特征。指纹浏览器的价值，就是在内核层面为每个账号伪造一套独立且自洽的设备身份。</p>
+  <p>LiliBrowser 是一款<storng>免费且不限环境数量</storng>的指纹浏览器，适合新手零成本跑通完整的防关联流程。下面从零开始，拆解搭建隔离环境的关键步骤。</p>
+
+  <h2>防关联到底在防什么？</h2>
+  <p>平台风控看的是多维信号的交叉命中，不是单一指标。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>检测维度</th>
+    <th>具体信号</th>
+    <th>新手常见问题</th>
+  </tr>
+  <tr>
+    <td>设备指纹</td>
+    <td>Canvas 渲染哈希、WebGL 渲染器、字体列表、分辨率、CPU/内存参数</td>
+    <td>多个环境指纹雷同</td>
+  </tr>
+  <tr>
+    <td>网络出口</td>
+    <td>IP 归属地、ASN、时区、语言、DNS</td>
+    <td>IP 与时区不匹配</td>
+  </tr>
+  <tr>
+    <td>本地存储</td>
+    <td>Cookie、LocalStorage、IndexedDB、缓存</td>
+    <td>账号间数据串用</td>
+  </tr>
+  <tr>
+    <td>行为特征</td>
+    <td>登录时间、操作节奏、请求时序</td>
+    <td>多号同时做相同操作</td>
+  </tr>
+</table>
+
+  <p>核心原则只有一条：<storng>一号一环境一 IP</storng>。任何两个账号共用指纹或出口，隔离就等于没做。</p>
+
+  <h2>LiliBrowser 的隔离能力对照</h2>
+  <p>按新手最关心的几项能力来对照：</p>
+  <table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>能力项</th>
+    <th>LiliBrowser 表现</th>
+  </tr>
+  <tr>
+    <td>指纹隔离</td>
+    <td>Canvas、WebGL、UA、时区、硬件参数按环境独立</td>
+  </tr>
+  <tr>
+    <td>存储隔离</td>
+    <td>Cookie、LocalStorage、缓存环境间互不串用</td>
+  </tr>
+  <tr>
+    <td>代理支持</td>
+    <td>HTTP/SOCKS5 全协议，支持账密认证</td>
+  </tr>
+  <tr>
+    <td>多开数量</td>
+    <td><strong>不限环境数量</strong>，无需绑卡</td>
+  </tr>
+   <tr>
+    <td>启动速度</td>
+    <td><strong>秒级启动，多环境切换流畅</td>
+  </tr> 
+</table>
+
+  <h2>从 0 搭建的 4 个步骤</h2>
+  <p><storng>第一步：准备代理 IP</storng></p>
+  <p>指纹浏览器解决设备侧隔离，网络侧必须自己配。新手选代理时盯住三个指标：</p>
+  <ul>
+    <li><storng>纯净度：</storng>优先住宅代理或静态 ISP，避开低价共享机房 IP</li>
+    <li><storng>地区一致性：</storng>IP 归属地要与时区、语言、指纹配置匹配</li>
+    <li><storng>会话类型：</storng>账号运营用粘性会话，同一环境保持同一出口 IP</li>
+  </ul>
+  
+  <p><storng></storng>第二步：在 LiliBrowser 中创建环境</p>
+  <p>打开客户端，新建一个浏览器环境。关键配置项：</p>
+  <ul>
+    <li><storng>代理：</storng>填入代理的主机、端口、账号、密码（HTTP 或 SOCKS5）</li>
+    <li><storng>时区/语言：</storng>设置为与代理 IP 所在地一致</li>
+    <li><storng>指纹参数：</storng>保持默认或使用“基于 IP 匹配”策略，不要手动乱改</li>
+  </ul>
+
+  <p><storng>第三步：启动环境并验证</storng></p>
+  <p>环境启动后，在<storng>浏览器页面内</storng>访问 <code>ipinfo.io</code>，核对三件事：</p>
+  <ol>
+    <li>显示的 IP 归属地是否与预期一致</li>
+    <li>时区、语言是否与 IP 地区匹配</li>
+    <li>代理连接是否正常（没有回落到本机网络）</li>
+  </ol>
+  <blockquote>注意：一定要在浏览器环境内查 IP。宿主机终端 <code>curl</code> 查到的是本机出口，不是代理出口。</blockquote>
+
+  <p><storng>第四步：用 RPA 工具或本地 API 批量管理（可选，多环境场景）</storng></p>
+  <p>当环境数量上去后，手动逐个配置效率太低。LiliBrowser 提供本地 API，可以用来批量创建、启动和关闭环境，适合配合 RPA 工具做统一调度：</p>
+
+
+  
+
+
+  <p>图片写法（把图片和 html 放在同一仓库，例如 images/a.jpg）：</p>
+  <img src="images/a.jpg" alt="图片说明">
+
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
