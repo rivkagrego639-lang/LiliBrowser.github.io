@@ -1,1 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>从 0 搭建亚马逊多账号防关联环境：指纹浏览器配置教程与避坑清单</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>从 0 搭建亚马逊多账号防关联环境：指纹浏览器配置教程与避坑清单</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-17 ｜ 分类：指纹浏览器</p>
+
+  <p>亚马逊多账号被关联，根源通常不在单一环节。平台比对的是<storng>注册资料、网络出口、设备指纹、操作行为</storng>四组信号的叠加重合度。新手常犯的错误是只换 IP，却让多个账号共用同一套浏览器指纹——Canvas 哈希、WebGL 渲染器、字体列表完全一致，关联照样成立</p>
+  <p>本文按配置顺序拆解搭建流程，附参数表格与自检代码。</p>
+
+  <h2>先理解：指纹浏览器在隔离什么</h2>
+  <p>指纹浏览器的作用，是让每个账号环境在平台侧呈现为一台参数自洽的独立设备。核心隔离对象包括：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>隔离层</th>
+    <th>具体内容</th>
+    <th>不隔离的后果</th>
+  </tr>
+  <tr>
+    <td>渲染指纹</td>
+    <td>Canvas 像素哈希、WebGL 厂商/渲染器、AudioContext 偏移</td>
+    <td>多账号被归入同一指纹簇</td>
+  </tr>
+  <tr>
+    <td>系统参数</td>
+    <td>时区、语言、屏幕分辨率、CPU 核心数、字体列表</td>
+    <td>参数矛盾暴露伪装痕迹</td>
+  </tr>
+  <tr>
+    <td>存储数据</td>
+    <td>Cookie、LocalStorage、IndexedDB、缓存</td>
+    <td>登录态跨环境串联</td>
+  </tr>
+  <tr>
+    <td>网络出口</td>
+    <td>代理 IP、DNS 解析路径、WebRTC 暴露地址</td>
+    <td>IP 重合直接触发关联</td>
+  </tr>
+</table>
+  <p>关键认知：<storng>指纹参数必须相互匹配</storng>。一个环境报告“美国时区 + 中文语言 + 德国 IP”，比不伪装更容易被标记。</p>
+
+<h2>第一步：代理 IP 选型与绑定</h2>
+  <p>店铺后台属于长期连续行为，代理类型直接决定风控基线。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+   <tr>
+    <td>IP 类型</td>
+    <td>是否适合店铺</td>
+    <td>原因</td>
+  </tr>
+  <tr>
+    <td>静态住宅独享</td>
+    <td>✅ 推荐</td>
+    <td>出口稳定，无他人行为污染</td>
+  </tr>
+  <tr>
+    <td>动态住宅</td>
+    <td>⚠️ 谨慎</td>
+    <td>会话间 IP 漂移，异常信号</td>
+  </tr>
+  <tr>
+    <td>数据中心</td>
+    <td>❌ 不推荐</td>
+    <td>	ASN 类型被标记，容忍度低</td>
+  </tr>
+</table>
+  <p>绑定后需确认：IP 地理位置与环境时区一致、WebRTC 不泄漏真实地址、DNS 解析路径与出口地区匹配。</p>
+
+  <h2>第二步：环境参数配置（核心表格）</h2>
+  <p>以亚马逊美国站为例，新建环境时按此表逐项填写：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <td>配置项</td>
+    <td>推荐取值</td>
+    <td>自洽依据</td>
+  </tr>
+  <tr>
+    <td>代理地区</td>
+    <td>美国某城市</td>
+    <td>与站点属地一致</td>
+  </tr>
+  <tr>
+    <td>时区</td>
+    <td>对应 IP 城市时区</td>
+    <td>与 IP 地理匹配</td>
+  </tr>
+  <tr>
+    <td>系统语言</td>
+    <td>en-US</td>
+    <td>与地区一致</td>
+  </tr>
+  <tr>
+    <td>浏览器语言</td>
+    <td>en-US,en</td>
+    <td>与系统语言一致</td>
+  </tr>
+  <tr>
+    <td>User-Agent</td>
+    <td>Windows 10 + Chrome 稳定版</td>
+    <td>与内核版本对应</td>
+  </tr>
+  <tr>
+    <td>屏幕分辨率</td>
+    <td>1920×1080 或 1366×768</td>
+    <td>常见桌面组合</td>
+  </tr>
+  <tr>
+    <td>硬件并发数</td>
+    <td>4 或 8</td>
+    <td>与内存档位匹配</td>
+  </tr>
+  <tr>
+    <td>设备内存</td>
+    <td>4GB 或 8GB</td>
+    <td>与并发数协调</td>
+  </tr>
+  <tr>
+    <td>Canvas</td>
+    <td>噪声模式（非禁用）</td>
+    <td>禁用会导致图表功能异常</td>
+  </tr>
+  <tr>
+    <td>WebGL</td>
+    <td>噪声模式</td>
+    <td>保持渲染能力同时产生差异</td>
+  </tr>
+  </table>
+  <p><storng>避坑点：</storng>不要追求“每个参数都随机”。同一环境每次启动的指纹必须<storng>稳定不变</storng>，随机化只用于不同环境之间。今天 GPU 报 RTX 3060、明天变成 RX 580，平台直接判定异常。</p>
+
+  <h2>第三步：首次登录前的自检代码</h2>
+  <p>环境建好后、登店铺前，跑一遍逻辑检查：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># 环境自检逻辑（伪代码）
+def validate_env(env, used_ips):
+    errors = []
+
+    # IP 独立性
+    if env.ip in used_ips:
+        errors.append("IP 已被其他环境占用")
+
+    # IP 类型
+    if env.ip_type == "datacenter":
+        errors.append("数据中心 IP 不适合店铺登录")
+
+    # 时区与 IP 一致性
+    if env.timezone != ip_to_timezone(env.ip):
+        errors.append(f"时区 {env.timezone} 与 IP 地区不匹配")
+
+    # 语言一致性
+    if env.system_lang != env.browser_lang.split(",")[0]:
+        errors.append("系统语言与浏览器语言不一致")
+
+    # WebRTC 泄漏
+    if env.webrtc_leak:
+        errors.append("WebRTC 暴露真实地址")
+
+    # 分辨率合理性
+    common_res = ["1920x1080", "1366x768", "1440x900", "1536x864"]
+    if env.screen_res not in common_res:
+        errors.append("分辨率不在常见设备范围")
+
+    return errors
+</code></pre>
+<p>全部通过后再执行首次登录。任何一项报错，先修复再操作。</p>
+
+  <h2>工具选择参考</h2>
+  <p>选指纹浏览器时关注三点：指纹参数是否<storng>内核层生成</storng>（非页面注入脚本）、环境间指纹是否<storng>独立且稳定</storng>、是否支持<storng>代理地理校验</storng>。</p>
+  <p>LiliBrowser 在这三项上的表现：50+ 指纹参数统一生成，与绑定代理 IP 做地理校验，每个环境独立种子且长期固定。免费、不限环境数量、不绑卡。版本尚在 0.2.x，以客户端 GUI 为主，代理需自行配置。</p>
+ 
+  <blockquote>👉<a href="https://www.lilibrowser.com/#kwd_github_github">LiliBrowser免费指纹浏览器</a></blockquote>
+  
+  
+
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
