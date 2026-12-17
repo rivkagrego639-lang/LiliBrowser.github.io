@@ -198,6 +198,41 @@ def validate_env(env, used_ips):
 </code></pre>
 <p>全部通过后再执行首次登录。任何一项报错，先修复再操作。</p>
 
+  <h2>避坑清单（新手高频失误）</h2>
+<table border="1" cellpadding="8" cellspacing="0">
+<tr>
+  <td>坑</td>
+  <td>后果</td>
+  <td>正确做法</td>
+</tr>
+<tr>
+  <td>克隆环境登新号</td>
+  <td>继承原指纹与 Cookie，直接关联</td>
+  <td>新建环境，不复制</td>
+</tr>
+<tr>
+  <td>同一时段批量登多个店</td>
+  <td>行为层信号重合</td>
+  <td>错峰登录，拉开时间间隔</td>
+</tr>
+<tr>
+  <td>环境建好后改指纹</td>
+  <td>频繁变动本身是异常</td>
+  <td>创建时冻结，登录后不动</td>
+</tr>
+<tr>
+  <td>只清 Cookie 不换指纹</td>
+  <td>Canvas/WebGL 哈希不变</td>
+  <td>指纹层必须独立生成</td>
+</tr>
+<tr>
+  <td>用同一手机登多个账号</td>
+  <td>移动端设备指纹更稳定</td>
+  <td>一机一号，不切换</td>
+</tr>
+   </table>
+
+  
   <h2>工具选择参考</h2>
   <p>选指纹浏览器时关注三点：指纹参数是否<storng>内核层生成</storng>（非页面注入脚本）、环境间指纹是否<storng>独立且稳定</storng>、是否支持<storng>代理地理校验</storng>。</p>
   <p>LiliBrowser 在这三项上的表现：50+ 指纹参数统一生成，与绑定代理 IP 做地理校验，每个环境独立种子且长期固定。免费、不限环境数量、不绑卡。版本尚在 0.2.x，以客户端 GUI 为主，代理需自行配置。</p>
