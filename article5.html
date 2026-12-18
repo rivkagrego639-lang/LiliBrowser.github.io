@@ -1,1 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>独立站多店运营操作指南：LiliBrowser 同机多店指纹配置 + 代理 IP 匹配全流程</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>独立站多店运营操作指南：LiliBrowser 同机多店指纹配置 + 代理 IP 匹配全流程</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-18｜ 分类：指纹浏览器</p>
+
+  <p>独立站多店运营的核心矛盾在于：平台风控系统通过设备指纹、网络出口、存储数据的交叉比对来判定账号关联。一台电脑上登录多个店铺，如果环境参数不自洽，封号只是时间问题。LiliBrowser 的定位很明确——它解决的是“设备侧隔离”，把指纹伪装和存储隔离做到位，但代理 IP 需要你自己配，配置质量直接决定最终效果。</p>
+
+  <h2>先理解风控在查什么</h2>
+  <p>平台判定关联，看的不是某一个单独字段，而是一组组合特征。根据对指纹浏览器技术原理的拆解，主要采集点包括：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>层级</th>
+    <th>采集项</th>
+    <th>关联风险</th>
+  </tr>
+  <tr>
+    <td>浏览器层</td>
+    <td>UA、语言、时区、屏幕分辨率、字体列表</td>
+    <td>多项组合后唯一性极高</td>
+  </tr>
+  <tr>
+    <td>硬件层</td>
+    <td>Canvas 渲染哈希、WebGL 显卡型号、AudioContext 偏移</td>
+    <td>清 Cookie 挡不住</td>
+  </tr>
+  <tr>
+    <td>存储层</td>
+    <td>Cookie、LocalStorage、IndexedDB、Cache</td>
+    <td>共用即串号</td>
+  </tr>
+  <tr>
+    <td>网络层</td>
+    <td>出口 IP、WebRTC 泄漏、DNS 解析</td>
+    <td>	同 IP 直接关联</td>
+  </tr>
+</table>
+<p>LiliBrowser 的作用是在内核层改写上述浏览器层和硬件层的返回值，并为每个环境分配独立的用户数据目录，实现存储物理隔离。但它不提供代理 IP，网络层需要你自己配置。</p>
+
+  <h2>环境创建：命名规范与指纹冻结</h2>
+<p><storng>2.1 命名从第一天就要定规矩</storng></p>
+<p>环境一多，误操作比技术漏洞更容易导致串号。建议采用统一格式：</p>
+  <style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>平台-地区-编号
+示例：SHOP-US-001、SHOP-UK-002、SHOP-DE-003 
+</code></pre>
+<p>分组按业务线划分，不跨组复用环境。同时建一张台账，记录每个环境绑定的代理 IP、对应店铺、创建日期。</p>
+
+<p><storng>2.2 指纹参数要“自洽”而非“随机”</storng></p>
+<p>LiliBrowser 会把 UA、Canvas、WebGL、时区、语言、GPU、字体一起生成，并跟绑定的代理 IP 做地理校验。但创建环境时仍需确认几个关键点</p>
+  <ul>
+    <li><storng>时区与 IP 归属地一致：</storng>IP 在美东，时区必须是 America/New_York，语言应为 en-US</li>
+    <li><storng>GPU 与 UA 不矛盾：</storng>不要出现“低端安卓 UA + 桌面分辨率”这类组合</li>
+    <li><storng>同一环境指纹冻结：</storng>环境创建后不要随意修改指纹参数。同一账号今天报 RTX 3060、明天报 RX 580，风控系统直接判异常</li>
+  </ul>
+<p>LiliBrowser 的代理配置入口在环境设置中，支持 HTTP、HTTPS、SOCKS5 协议，填入主机、端口、账号密码即可</p>
+  
+  <h2>代理 IP 配置与验证</h2>
+  
+<p><storng>3.1 代理类型选择</storng></p>
+<p>LiliBrowser 基于 Chromium 内核，对 SOCKS5 带密码的支持存在已知限制。实操中优先使用 HTTP 或 HTTPS 代理。如果只有 SOCKS5 资源，配置后务必点击“Test”并在该环境内实际打开网页验证，确认代理生效再投入业务。</p>
+
+<p><storng>3.2 启动后的必做检查</storng></p>
+<p>环境启动后，不要直接登录店铺后台。先在页面内执行三项核对：</p>
+<p><storng>第一步：查出口 IP 归属地</storng></p>
+<p>在环境内访问 <code>ipinfo.io</code>，确认显示的 IP 与你在 LiliBrowser 中配置的代理一致。注意：必须在页面内查，Node 侧或宿主机查到的永远是本机真实 IP。</p>
+<p><storng>第二步：查时区与语言自洽性</storng></p>
+<p>在浏览器控制台执行：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>console.log(Intl.DateTimeFormat().resolvedOptions().timeZone)
+console.log(navigator.language)
+</code></pre>
+<p>输出应与 IP 归属地匹配。例如 IP 为美国，时区应为 <code>America/New_York</code> 或 <code>America/Los_Angeles</code>，语言应为 <code>en-US</code>。</p>
+<p><storng>第三步：查 WebRTC 是否泄漏</storng></p>
+<p>访问 WebRTC 泄漏检测页面（如 <code>browserleaks.com/webrtc</code>），确认没有暴露本地内网地址或真实公网 IP。LiliBrowser 的指纹配置中 WebRTC 应设为“替换”或“禁止”模式。</p>
+
+<h2>CDP 接入自动化脚本（可选）</h2>
+<p>如果多店运营涉及自动化操作（批量上架、价格监控、数据采集），LiliBrowser 支持通过 CDP 协议被 Playwright 或 Selenium 接管。</p>
+<p><storng>4.1 正确接入方式</storng></p>
+<p>先在 LiliBrowser 客户端中启动目标环境，获取该环境的 CDP 调试地址（每次启动可能变化，不要硬编码）。然后用代码连接：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>from playwright.sync_api import sync_playwright
+
+# CDP 地址从 LiliBrowser 环境配置中动态读取，不要写死
+cdp_url = "http://127.0.0.1:9222"  # 示例，实际以环境启动后分配的为准
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(cdp_url)
+    # 关键：复用已有 context，不要 new_context()
+    context = browser.contexts[0]
+    page = context.pages[0] if context.pages else context.new_page()
+    page.goto("https://ipinfo.io")
+    print(page.content())
+</code></pre>
+<p><storng>4.2 两个必须避开的坑</storng></p>
+<p><storng>坑一：调用 <code>browser.new_context()</code></storng></p>
+<p>新建 context 会创建一个<storng>没有经过指纹伪装的干净上下文</storng>，LiliBrowser 的隔离效果直接失效。必须用 <code>browser.contexts[0]</code> 复用已配置好的环境。</p>
+<p><storng>坑二：在脚本里覆盖 UA、时区、语言</storng></p>
+<p>LiliBrowser 已经按环境配置好了这些参数。如果脚本中再用 <code>context.set_extra_http_headers()</code> 或 <code>new_context(user_agent=...)</code> 覆盖，会造成参数冲突，反而暴露异常。</p>
+
+<h2>多店运营自查清单</h2>
+<p>每新建一个店铺环境，按以下六项逐条过一遍：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>序号</th>
+    <th>检查项</th>
+    <th>合格标准</th>
+  </tr>
+  <tr>
+    <td>1</td>
+    <td>代理 IP 类型</td>
+    <td>静态住宅或 ISP，非机房 IP</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td>IP 国家 / 时区 / 语言</td>
+    <td>三者一致</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td>WebRTC</td>
+    <td>不泄漏真实 IP 或内网地址</td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td>Canvas / WebGL / 字体</td>
+    <td>与其他环境不重复</td>
+  </tr>
+  <tr>
+    <td>5</td>
+    <td>同一时间登录设备</td>
+    <td>一台设备只登一个店</td>
+  </tr>
+  <tr>
+    <td>6</td>
+    <td>新环境首登</td>
+    <td>三天内不做敏感操作（改价、提现、批量上架）</td>
+  </tr>
+</table>
+
+  <p>LiliBrowser 免费、不限环境数量，意味着你可以为每个店铺单独建一个环境，成本为零。但代理 IP 的钱省不掉——静态住宅或 ISP 代理的月费，才是多店运营的真实支出。把预算花在 IP 质量上，工具用免费的，这个组合对中小卖家来说是目前性价比最高的方案。</p>
+  
+  <blockquote>传送入口：<a href="https://www.lilibrowser.com/#kwd_github_github">www.lilibrowser.com</a></blockquote>
+
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
