@@ -48,9 +48,12 @@
   <tr>
     <td>网络层</td>
     <td>出口 IP、WebRTC 泄漏、DNS 解析</td>
-    <td>	同 IP 直接关联</td>
+    <td>同 IP 直接关联</td>
   </tr>
 </table>
+
+  <img src="images/配图6.png" alt="高质量的纯净指纹浏览器">
+  
 <p>LiliBrowser 的作用是在内核层改写上述浏览器层和硬件层的返回值，并为每个环境分配独立的用户数据目录，实现存储物理隔离。但它不提供代理 IP，网络层需要你自己配置。</p>
 
   <h2>环境创建：命名规范与指纹冻结</h2>
@@ -179,6 +182,9 @@ with sync_playwright() as p:
 
 <h2>多店运营自查清单</h2>
 <p>每新建一个店铺环境，按以下六项逐条过一遍：</p>
+
+  <img src="images/配图7.png" alt="高质量的纯净指纹浏览器">
+  
 <table border="1" cellpadding="8" cellspacing="0">
   <tr>
     <th>序号</th>
