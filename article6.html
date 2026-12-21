@@ -1,1 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用 LiliBrowser 在一台电脑上跑 100 个 Facebook 广告账户：7 条隔离清单与自检脚本</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>用 LiliBrowser 在一台电脑上跑 100 个 Facebook 广告账户：7 条隔离清单与自检脚本</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-21 ｜ 分类：跨境电商浏览器</p>
+
+  <blockquote>环境层能验证的部分都写成了代码，验证不了的部分写成了清单。</blockquote>
+
+  <h2>为什么要清单，而不是靠感觉</h2>
+  <p>多账号连坐，多数时候不是 “某个号违规了”，而是平台把几个号归到了同一个实体上。判定依据可以拆成四层：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>层面</th>
+    <th>主要信号</th>
+  </tr>
+  <tr>
+    <td>网络</td>
+    <td>出口 IP、ASN、DNS 解析路径、WebRTC 暴露的地址</td>
+  </tr>
+  <tr>
+    <td>设备</td>
+    <td>Canvas / WebGL 哈希、AudioContext、字体、GPU、UA、时区、语言、分辨率</td>
+  </tr>
+    <tr>
+    <td>存储</td>
+    <td>Cookie、localStorage、IndexedDB、缓存、登录态</td>
+  </tr>
+  <tr>
+    <td>资产</td>
+    <td>BM、像素、支付方式与卡尾号、主页管理员、落地页域名</td>
+  </tr>
+</table>
+<p>前两层技术手段能改，第三层靠容器隔离，第四层只能靠流程。任一层重合度过高，都足以触发聚类。</p>
+
+  <h2>隔离模型</h2>
+  
+  <p>一台机器 → N 个隔离环境 → 各自一条出口 → 同一个平台。目标不是 “同时开 100 个窗口”，而是让平台看到 100 台不同的设备。</p>
+
+  <h2>7 条清单</h2>
+  <table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>条目</th>
+    <th>可验证的判据</th>
+    <th>常见错误</th>
+  </tr>
+  <tr>
+    <td>一号一环境，不克隆</td>
+    <td>环境目录与种子独立</td>
+    <td>复制环境，指纹和 Cookie 一并继承</td>
+  </tr>
+  <tr>
+    <td>创建时冻结指纹</td>
+    <td>同一环境多次启动 `canvas_hash` 不变</td>
+    <td>发现 “不干净” 就反复调参</td>
+  </tr>
+   <tr>
+    <td>一环境一条出口，WebRTC / DNS 不泄漏</td>
+    <td>webrtc_clean: true</td>
+    <td>只挂 HTTP 代理，ICE 带出内网地址</td>
+  </tr>
+  <tr>
+    <td>控制同 IP 账号密度</td>
+    <td>单 IP ≤ 3，新号 1:1</td>
+    <td>几十个号挤在一个出口</td>
+  </tr>
+  <tr>
+    <td>环境自洽</td>
+    <td>`tz_match` 且 `geo_match` 均为 `true`</td>
+    <td>IP 在德国，时区却是 UTC+8</td>
+  </tr>
+    <tr>
+    <td>资产层不交叉</td>
+    <td>BM / 像素 / 卡 / 主页管理员不重复</td>
+    <td>环境很干净，但绑同一张卡</td>
+  </tr>
+    <tr>
+    <td>行为层错峰</td>
+    <td>登录时段与操作节奏分散</td>
+    <td>100 个环境同一秒启动</td>
+  </tr>
+</table>
+<p>第 3、5 条由脚本自动判定；第 1、2、4 条靠脚本输出人工比对；第 6、7 条只能靠流程约束。</p>
+
+  <h2>用法</h2>
+  <style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>pip install -r requirements.txt
+playwright install chromium
+
+cp accounts.example.json accounts.json   # 填自己的代理与预期时区
+python audit.py --config accounts.json --out report.json
+</code></pre>
+<p>每个账号一个独立 context、独立代理、独立存储：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>ctx = browser.new_context(
+    proxy={"server": acc["proxy"]},
+    timezone_id=acc["timezone"],
+    locale=acc["locale"],
+    storage_state=None,          # 不复用登录态
+)
+</code></pre>
+<p>如果机器上已有 Chromium、不想让 playwright 再下一份内核，用 <code>--executable</code> 指过去：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>python audit.py --config accounts.json \
+  --executable /usr/bin/chromium \
+  --headless
+</code></pre>
+
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>参数</th>
+    <th>说明</th>
+  </tr>
+  <tr>
+    <td><code>--config</code></td>
+    <td>账号配置，默认 <code>accounts.json</code></td>
+  </tr>
+  <tr>
+    <td><code>--url</code></td>
+    <td>探针页面，默认 <code>https://www.facebook.com</code>；只想验证信号时用 <code>about:blank</code> 更快</td>
+  </tr>
+  <tr>
+    <td><code>--out</code></td>
+    <td>报告输出路径，缺省打印到 stdout</td>
+  </tr>
+  <tr>
+    <td><code>--headless</code></td>
+    <td>无头模式</td>
+  </tr>
+  <tr>
+    <td><code>--executable</code></td>
+    <td>指定 Chromium 可执行文件</td>
+  </tr>
+  <tr>
+    <td><code>--geo</code></td>
+    <td>走环境代理查询出口 IP 归属地，校验与浏览器时区是否一致</td>
+  </tr>
+  <tr>
+    <td><code>--timeout</code></td>
+    <td>页面加载超时，毫秒，默认 15000</td>
+  </tr>
+</table>
+<p>退出码：<code>0</code>全部通过，<code>1</code> 存在未通过项，<code>2</code> 依赖或配置错误，可直接接 CI。</p>
+
+  <h2>实测：独立 context 不等于独立指纹</h2>
+  <p>两个 context 分别设成 <code>Asia/Shanghai</code> 和 <code>Europe/Berlin</code>，跑出来是这样：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>{
+  "name": "local_a",
+  "checks": { "tz_match": true, "webrtc_clean": true, "lang_match": true },
+  "signals": {
+    "timezone": "Asia/Shanghai",
+    "canvas_hash": "367b1e34",
+    "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)",
+    "user_agent": "Mozilla/5.0 (X11; Linux x86_64) ... HeadlessChrome/136.0.0.0 Safari/537.36"
+  }
+}
+</code></pre>
+<p>两个环境的时区确实隔开了，但 <code>canvas_hash</code>、<code>webgl_renderer</code>、<code>user_agent</code> 三项完全相同，脚本因此在终端打出：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>[~] canvas_hash 在 2 个环境中相同: local_a, local_b
+[~] webgl_renderer 在 2 个环境中相同: local_a, local_b
+[~] user_agent 在 2 个环境中相同: local_a, local_b
+</code></pre>
+<p>结论很直接：<storng>context 隔离解决的是存储层，不是设备层</storng>。Canvas、WebGL、UA 仍然来自同一个浏览器进程，换个时区不会让它们变成两台机器。要动这三项，只能在内核层生成，这也正是第 2 条和工具选型的意义所在。</p>
+<p><code>duplicates</code> 字段只是提示，不影响 <code>passe</code>—— 真机同型号 GPU 本来就会产生相同的 WebGL 渲染器，同值不等于关联，需要结合 IP 和资产一起看。</p>
+
+  <h2>采集了哪些信号</h2>
+  <ul>
+    <li><code>timezone</code> / <code>utc_offset</code>：<code>Intl.DateTimeFormat().resolvedOptions()</code>，比对出口 IP 归属地</li>
+    <li><code>webrtc_ips</code> / <code>webrtc_leaked</code>：<code>RTCPeerConnection</code> 收 ICE 候选，用 <code>ipaddress.is_private</code> 判定内网地址</li>
+    <li><code>canvas_hash</code>：固定文本渲染后取 djb2，用于跨重启比对种子是否稳定</li>
+    <li><code>webgl_renderer</code>：<code>WEBGL_debug_renderer_info</code>，看 GPU 型号是否被统一伪装</li>
+    <li><code>languages</code> / <code>platform</code> / <code>hardware_concurrency</code> / <code>screen</code>：参数自洽性的人工核对项</li>
+    <li><code>geo</code>：<code>--geo</code> 开启时，用环境自身的代理请求 <code>ipinfo.io</code>，拿到出口 IP 的真实时区，与浏览器时区比对</li>
+  </ul>
+<p><code>tz_match</code> 和 <code>geo_match</code> 查的不是同一件事，别混：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>字段</th>
+    <th>回答的问题</th>
+    <th>失败意味着</th>
+  </tr>
+  <tr>
+    <td><code>tz_match</code></td>
+    <td>配置里的时区有没有真的落到浏览器</td>
+    <td>工具没生效，设了也没用</td>
+  </tr>
+  <tr>
+    <td><code>geo_match</code></td>
+    <td>浏览器时区与出口 IP 归属地是否一致</td>
+    <td>环境穿帮，IP 在德国但系统时间是中国</td>
+  </tr>
+</table>
+
+  <h2>复现步骤</h2>
+ <ol>
+   <li>新建一个环境，跑一次 <code>audit.py</code>，记下 <code>canvas_hash</code></li>
+   <li>关闭环境重新打开，再跑一次，两次哈希必须一致</li>
+   <li>换代理地区重跑，<code>tz_match</code> 必须跟着变</li>
+   <li>同时跑三个环境，<code>webrtc_ips</code> 里不能出现重复的出口地址</li>
+ </ol>
+
+  <h2>局限</h2>
+<ul>
+  <li><storng>判定是黑盒</storng>。脚本只能证明 “环境层信号不冲突”，不能证明 “平台不会关联”，后者没有可观测接口。</li>
+  <li><code>--geo</code><storng>依赖外部网络</storng></li>。<code>ipinfo.io</code> 不可达或被限流时，<code>geo</code>为 <code>null</code>，<code>geo_match</code> 缺省，脚本不会因此判失败 —— 这时第 5 条只能靠人工核对。
+  <li><code>webrtc_ips</code><storng>可能为空</storng>。没有 STUN 服务器或走无头模式时，ICE 可能不产生候选，此时空数组不代表没泄漏，只代表这次没测到。要触发检测，挂上真实代理并在非无头模式下跑一遍。</li>
+  <li><storng>移动端不覆盖</storng>。App 的设备指纹（AndroidID、传感器读数、机型参数）不在浏览器栈里。</li>
+  <li><storng>Canvas 哈希只做稳定性比对</storng>，不做真实性判定 —— 哈希变不变，说明不了指纹像不像真机。</li>
+  <li><storng>示例环境是 LiliBrowser</storng>：参数在内核层生成、绑代理做地理校验、环境数量不限。它没有云端同步，换机器要手动迁环境；macOS 只提供 ARM 包。换其他工具时脚本无需改动，改 <code>accounts.json</code> 即可。</li>
+</ul>
+
+<h2>免责</h2>
+<p>仅用于自有账号的合规经营与自动化测试。各平台对多账号有各自的条款，是否允许取决于业务形态，与本仓库无关。</p>
+
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
