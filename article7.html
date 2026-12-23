@@ -90,7 +90,9 @@
   <h2>Q4：自动化脚本怎么接 LiliBrowser 才不串号？</h2>
   <p>核心原则：<storng>不要让脚本自己启动浏览器，而是连上去接管。</storng></p>
   <p>用 <code>connect_over_cdp()</code>，不要用 <code>launch()</code>。<code>launch()</code> 会拉起一个带自动化特征的干净 Chromium，指纹隔离直接失效。</p>
-<style>
+ <img src="images/配图10.png" alt="高质量的纯净指纹浏览器">
+  
+  <style>
   .code-block {
     background: #1e1e1e;
     color: #d4d4d4;
@@ -157,7 +159,7 @@ with sync_playwright() as p:
 <p>LiliBrowser 是零成本的环境层，帮你把 Cookie、指纹、存储隔开。但 eBay 和 Shopee 的关联判定是多维交叉验证，IP 纯净度、注册资料独立性、操作行为规范，缺一个都可能翻车。</p>
 <p>省工具钱，花 IP 钱，控行为风险——这是目前中小卖家性价比最高的组合。</p>
 
-<blockquote>工具入口：https://www.lilibrowser.com/#kwd_github_github</blockquote>
+<blockquote>工具入口：<a href="https://www.lilibrowser.com/#kwd_github_github">www.lilibrowser.com</a></blockquote>
 
   <p><a href="index.html">← 返回首页</a></p>
 </body>
