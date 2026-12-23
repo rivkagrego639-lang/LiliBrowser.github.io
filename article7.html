@@ -1,1 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>eBay 和 Shopee 多账号总被关联？LiliBrowser 防关联设置问答合集</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>eBay 和 Shopee 多账号总被关联？LiliBrowser 防关联设置问答合集</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-23 ｜ 分类：防关联指纹浏览器</p>
+
+  <blockquote>工具免费，但 IP 得自己买。指纹稳比指纹随机重要。</blockquote>
+
+  <h2>先看一张表：平台到底在查什么</h2>
+  <table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>维度</th>
+    <th>eBay 关注点</th>
+    <th>Shopee 关注点</th>
+    <th>LiliBrowser 能解决吗</th>
+  </tr>
+  <tr>
+    <td>IP 地址</td>
+    <td>保留 IP 用于追溯关联账号</td>
+    <td>一店一 IP 是底线，共享 IP 直接关联</td>
+    <td>❌ 需自配代理</td>
+  </tr>
+  <tr>
+    <td>浏览器指纹</td>
+    <td>设备环境线索</td>
+    <td>Canvas/WebGL/GPU 渲染特征</td>
+    <td>✅ 环境隔离</td>
+  </tr>
+  <tr>
+    <td>Cookie/存储</td>
+    <td>跨账号串用即关联</td>
+    <td>存储隔离是基础要求</td>
+    <td>✅ 物理隔离</td>
+  </tr>
+  <tr>
+    <td>注册资料</td>
+    <td>姓名/邮箱/银行信息追溯</td>
+    <td>主体资质独立</td>
+    <td>❌ 需自行管理</td>
+  </tr>
+  <tr>
+    <td>操作行为</td>
+    <td>关联账号可能连带受限</td>
+    <td>登录频率/时序交叉检测</td>
+    <td>❌ 需人工控制</td>
+  </tr>
+</table>
+  <p><storng>结论：</storng>LiliBrowser 解决的是“设备侧”问题，IP 和资料得你自己兜底。</p>
+
+  <h2>Q1：LiliBrowser 到底免费到什么程度？</h2>
+  <p><stormg>不限环境数量，不用绑卡，没有隐藏收费</stormg>。你建 10 个店和建 100 个店，软件成本都是零。</p>
+  <p>但注意：<storng>代理 IP 要自己买</storng>。静态住宅/ISP 代理是必要支出。</p>
+
+  <h2>Q2：eBay 多账号，光靠指纹浏览器够不够？</h2>
+  <p>不够。eBay 的政策逻辑是：<storng>平台看的是账号背后的人或企业</storng>，不是账号本身。</p>
+  <p>eBay 会保留卖家姓名、邮箱、IP、银行信息，用来把新账号追溯到被限制的旧账号。所以除了 LiliBrowser 的环境隔离，你还必须做到：</p>
+  <ul>
+    <li>每个账号<storng>独立收款账户</storng></li>
+    <li>每个账号<storng>独立邮箱/电话</storng></li>
+    <li>每个账号<storng>独立退货地址</storng></li>
+  </ul>
+<p>如果第一个号已经被限制，立刻用家人身份开新号卖同样的货，<storng>关联判定基本跑不掉。</storng></p>
+  
+  <h2>Q3：Shopee 的关联判定比 eBay 更严吗？</h2>
+  <p>Shopee 的风控更“立体”。除了 IP 和设备指纹，2026 年新增了浏览器指纹动态匹配机制，会对同一时段登录的不同账号做二次交叉验证。</p>
+<p>关联风险分三级：</p>
+<ul>
+  <li><storng>低级</storng>（一个维度重合）：观察警告</li>
+  <li><storng>中级</storng></stormg>（多个维度重合）：降权限流</li>
+  <li><storng>高级</storng>（强关联证据）：封店冻结资金</li>
+</ul>
+<p><storng>实操底线：</storng>一店一静态住宅 IP，IP 归属地必须和店铺站点匹配（马来店用马来 IP，台湾店用台湾 IP）。</p>
+
+  <h2>Q4：自动化脚本怎么接 LiliBrowser 才不串号？</h2>
+  <p>核心原则：<storng>不要让脚本自己启动浏览器，而是连上去接管。</storng></p>
+  <p>用 <code>connect_over_cdp()</code>，不要用 <code>launch()</code>。<code>launch()</code> 会拉起一个带自动化特征的干净 Chromium，指纹隔离直接失效。</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>from playwright.sync_api import sync_playwright
+
+# 先在 LiliBrowser 里启动环境，拿到 CDP 地址
+cdp_url = "http://127.0.0.1:9222"  # 实际地址每次启动会变，别硬编码
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(cdp_url)
+    
+    # 关键：复用已有 context，不要 new_context()
+    context = browser.contexts[0]
+    page = context.pages[0] if context.pages else context.new_page()
+    
+    # 先跑探针，确认环境自洽
+    page.goto("https://ipinfo.io")
+    print(page.inner_text("body"))
+    
+    # 确认无误后再执行业务
+    # page.goto("https://www.ebay.com/signin")
+</code></pre>
+<p><storng>三个坑：</storng></p>
+<ol>
+  <li><storng>不要</storng> <code>new_context()</code>：会创建一个没有指纹伪装的干净上下文，隔离失效。</li>
+  <li><storng>不要在脚本里覆盖 UA/时区/语言</storng>：指纹浏览器已经配好了，脚本再改会造成参数冲突。</li>
+  <li><storng>CDP 地址绑定 envId</storng>：每次启动都变，硬编码必翻车。</li>
+</ol>
+
+  <h2>Q5：指纹参数要随机还是固定？</h2>
+<p><storng>稳定比随机重要。</storng></p>
+<p>同一个环境对应的账号，今天伪装成美国 GPU、明天变成日本 GPU，这种“漂移”在风控系统里是<storng>强异常信号。</storng></p>
+<p>正确做法：建好环境后，<storng>指纹参数跨启动保持一致</storng>。用 browserleaks.com/webrtc 检查 WebRTC 有没有泄露内网段，确认无误就固定下来。</p>
+
+<h2>Q6：新环境建好后，第一步做什么？</h2>
+<p>别急着登录店铺。按这个顺序走：</p>
+<ul>
+  <li><storng>页面内访问</storng> <code>ipinfo.io</code>：核对 IP 归属地、时区、语言是否与指纹配置一致。</li>
+  <li><storng>访问</storng> <code>browserleaks.com/webrtc</code>：查 WebRTC 是否泄露真实 IP。</li>
+  <li><storng>确认指纹跨启动稳定：</storng>重启环境，看 Canvas/WebGL 哈希是否一致。</li>
+  <li><storng>首登三天只浏览：  </storng>不改价、不提现、不操作敏感功能。</li>
+</ul>
+<p><storng>台账记录：</storng>环境 ID ↔ 店铺 ↔ IP ↔ 代理到期日，一张表管到底。</p>
+
+<h2>一句话总结</h2>
+<p>LiliBrowser 是零成本的环境层，帮你把 Cookie、指纹、存储隔开。但 eBay 和 Shopee 的关联判定是多维交叉验证，IP 纯净度、注册资料独立性、操作行为规范，缺一个都可能翻车。</p>
+<p>省工具钱，花 IP 钱，控行为风险——这是目前中小卖家性价比最高的组合。</p>
+
+<blockquote>工具入口：https://www.lilibrowser.com/#kwd_github_github</blockquote>
+
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
