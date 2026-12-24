@@ -1,1 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LiliBrowser 实战：从注册到提现，PayPal 多账号收款的环境隔离与排障手册</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>LiliBrowser 实战：从注册到提现，PayPal 多账号收款的环境隔离与排障手册</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-24｜ 分类：免费指纹浏览器</p>
+
+  <p>账户被限制的时候，几乎所有人的第一反应都是"指纹是不是没做干净"。</p>
+  <p>但真实情况里，指纹很少是主因。PayPal 这类支付机构的风控是分层跑的：规则引擎看资金和资料，人工审核看凭证能不能对上，设备指纹更多是用来做关联聚类的辅助变量。你花两周调 Canvas 噪声，最后卡在"提现卡和主体不是同一个人"上，这种情况非常常见。</p>
+  <p>所以这篇文章不复述"怎么防封"，而是换一个顺序讲：先看账户从注册到提现要经过哪几道判定，再看每一道判定里，环境隔离到底能帮上多少。</p>
+
+  <h2>隔离不是把身份藏起来，是让身份自洽</h2>
+  <p>大多数教程把防关联描述成"伪装成另一个人"，这个说法容易把人带偏。伪装的目标是骗过检测，自洽的目标是让每个主体的运营痕迹内部一致。</p>
+  <p>差别在结果上：伪装做得越花，越容易留下矛盾（美国 IP 配上海时区、Chrome 130 的 UA 配 Chrome 90 的 TLS 指纹）；自洽只要求同一套东西从头到尾不打架。</p>
+  <p>落到操作上就三条：</p>
+<ol>
+  <li><storng>一个经营主体对应一套环境，</storng>环境里的 IP、时区、语言、资料都从属于这个主体；</li>
+  <li><storng>环境画像建好就冻结，</storng>之后每次启动都是同一台"设备"，不因为更新、重启、换网络而变化；</li>
+  <li><storng>资料与主体同源，</storng>账户名、地址、电话、收款人，四项指向同一个实体。</li>
+</ol>
+  <p>这三条做到了，工具的作用其实很有限，但也足够；反过来，三条里缺一条，工具做得再精细也没用。</p>
+
+  <h2>指纹浏览器能改的那一层，边界在哪</h2>
+  <p>把所有信号按"谁产生的、谁能改"列一遍，比记参数名有用得多：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>信号</th>
+    <th>谁产生的</th>
+    <th>谁能改</th>
+    <th>改不了怎么办</th>
+  </tr>
+  <tr>
+    <td>设备与渲染指纹（UA、GPU、Canvas、字体）</td>
+    <td>本机 + 浏览器内核</td>
+    <td>指纹浏览器</td>
+    <td>—</td>
+  </tr>
+  <tr>
+    <td>出口 IP、ASN 类型</td>
+    <td>代理服务商</td>
+    <td>代理 + 环境绑定时校验</td>
+    <td>换供应商，别用机房 IP 撑收款后台</td>
+  </tr>
+  <tr>
+    <td>Cookie、LocalStorage、IndexedDB</td>
+    <td>浏览器进程</td>
+    <td>指纹浏览器（环境隔离）</td>
+    <td>—</td>
+  </tr>
+  <tr>
+    <td>主体资料（执照、法人、地址）</td>
+    <td>你</td>
+    <td>只有你自己</td>
+    <td>按主体准备，不要复用</td>
+  </tr>
+  <tr>
+    <td>资金路径（提现卡、收款人）</td>
+    <td>银行与支付账户</td>
+    <td>你自己</td>
+    <td>主体对主体结算，归集留凭证</td>
+  </tr>
+  <tr>
+    <td>行为节奏（登录频率、资金曲线）</td>
+    <td>你的操作</td>
+    <td>你自己</td>
+    <td>写规则，靠纪律执行</td>
+  </tr>
+</table>
+<p>这张表最有用的一点是：<storng>右边三行，任何浏览器工具都动不了。</storng>所以谈隔离之前，先确认这三行是不是干净的，否则后面全是无效努力。</p>
+
+<h2>账户生命周期：五个阶段，各看什么</h2>
+<p>同一个账户，在注册第一天和第三个月被审视的维度完全不同。按阶段拆，比记一堆参数更有用。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>阶段</th>
+    <th>平台在看什么</th>
+    <th>常见触发</th>
+    <th>该做的动作</th>
+  </tr>
+  <tr>
+    <td>注册</td>
+    <td>设备首次出现、资料与 IP 是否同源、邮箱手机号是否新</td>
+    <td>注册 IP 与资料国家不符，语言时区对不上</td>
+    <td>首次注册就用目标国 IP，语言时区一并匹配</td>
+  </tr>
+  <tr>
+    <td>首笔收款</td>
+    <td>金额与商品是否匹配、付款方地区</td>
+    <td>新号首单就是大额、跨区付款</td>
+    <td>先小额、同区、能解释清楚的订单</td>
+  </tr>
+  <tr>
+    <td>结算期</td>
+    <td>资金停留时长、退款率、发货凭证</td>
+    <td>收款当天全额转出</td>
+    <td>保留余额，留存物流单号与订单</td>
+  </tr>
+  <tr>
+    <td>提现</td>
+    <td>收款人与主体是否一致、频率与金额台阶</td>
+    <td>多个账户提到同一张卡、T+0 清空</td>
+    <td>主体对主体，按周或半月结算</td>
+  </tr>
+  <tr>
+    <td>复审</td>
+    <td>材料能不能提供出来</td>
+    <td>要求提交资料时拿不出营业执照或发票</td>
+    <td>平时按主体归档，不要临时找</td>
+  </tr>
+</table>
+<p>真正导致账户出问题的，多数集中在后三个阶段，也就是资金和凭证层面。而环境隔离只在第一个阶段权重最高，之后逐步让位给业务本身。</p>
+
+<h2>免费指纹浏览器的预算逻辑：钱该花在哪一格</h2>
+<p>很多人的预算分配是反的：设备侧买最贵的订阅，IP 用最便宜的机房代理。</p> 
+<p>按边际收益排一下顺序会更清楚：</p>
+  <ul>
+    <li><storng>资料（0 到 1 的问题）：</storng>假的、复用的，多花一分钱都没意义，这是硬门槛；</li>
+    <li><storng>IP（边际收益最高）：</storng>一条干净的静态住宅 IP 带来的稳定性提升，通常大于换一款更贵的指纹浏览器；</li>
+    <li><storng>行为（最省钱也最难）：</storng>不需要成本，只需要克制，但绝大多数人做不到；</li>
+    <li><storng>设备（边际收益最低）：</storng>做到"各环境互不干扰、指纹不重复"就够，超出这部分的溢价主要买的是团队协作和管理功能。</li>
+  </ul>
+<p>所以设备侧能免则免。这也是 LiliBrowser 适合放在起步阶段的原因：它把这一格的成本直接归零，永久免费、环境数量不限、不用绑卡，省下来的预算可以全部压到 IP 上，而 IP 才是真正决定稳定性的那一格。</p>
+  
+  <h2>防关联浏览器常漏的三个网络层细节</h2>
+  <p>指纹做得再干净，网络层漏一个洞就白做。这三项很多教程不提，但都是可验证的。</p>
+<ol>
+  <li>WebRTC 泄露内网 IP</li>
+<p>代理通常只代理了 HTTP/HTTPS 流量，WebRTC 走的是 UDP，一旦没被接管，STUN 协商会把本机内网地址甚至真实公网出口报出去。十几个"不同设备"报出同一个 <code>192.168.1.x</code>，关联立刻成立。</p>
+<p>在环境里按 F12 粘这段，看候选地址里有没有内网段：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>const pc = new RTCPeerConnection({
+  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+});
+pc.createDataChannel('probe');
+pc.onicecandidate = (e) => {
+  if (!e.candidate) return;
+  const ip = /([0-9]{1,3}(\.[0-9]{1,3}){3})/.exec(e.candidate.candidate);
+  if (ip) console.log(ip[1], ip[1].startsWith('192.168.') || ip[1].startsWith('10.') ? '<- 内网泄漏' : '');
+};
+pc.createOffer().then((o) => pc.setLocalDescription(o));
+</code></pre>
+<P>正常结果只应看到代理出口那一个公网地址。看到内网段，说明 WebRTC 没关或没走隧道。</P>
+  <li>DNS 出口和 HTTP 出口不是同一个</li>
+<p>网页走代理，DNS 却可能仍由本地运营商解析。对支付后台来说，这意味着你的"位置"会同时出现在两个地方。在环境内跑一下：</p>
+  <style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># HTTP 出口
+curl -s https://1.1.1.1/cdn-cgi/trace | grep -E '^(ip|loc)='
+# DNS 解析出口（看返回的解析器地址）
+dig +short TXT o-o.myaddr.l.google.com @ns1.google.com 
+</code></pre>
+<p>两条结果的 <code>loc</code> 如果对不上，就是 DNS 泄露。要求代理侧开启远端解析，或者至少保证解析出口和 IP 同地区。</p>
+  <li>TLS 指纹与 UA 不匹配</li>
+<p>JA3/JA4 由 ClientHello 里的密码套件顺序和扩展顺序算出来，很难伪造。UA 写着最新版 Chrome，TLS 指纹却是两年前的版本，或者反过来，都属于明显的矛盾信号。这一项工具能改的很少，务实的做法是保持客户端内核较新，别用改过头的定制内核。</p>
+</ol>
+
+<h2>跨境电商浏览器的环境编排：四种映射，三种是错的</h2>
+<p>环境怎么和主体、IP、账户配对，比选哪款工具重要得多。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>映射方式</th>
+    <th>是否可用/th>
+    <th>原因</th>
+  </tr>
+  <tr>
+    <td>一个主体 → 多个环境（多站点、多品牌）</td>
+    <td>可用</td>
+    <td>每个环境独立 IP 与资料，主体一致反而更容易解释</td>
+  </tr>
+  <tr>
+    <td>一个环境 → 多个账户</td>
+    <td>不可用</td>
+    <td>存储与指纹共用，等于主动交出关联证据</td>
+  </tr>
+  <tr>
+    <td>多个主体 → 同一条 IP</td>
+    <td>不可用</td>
+    <td>IP 是最硬的连接器，比指纹更早被发现</td>
+  </tr>
+  <tr>
+    <td>一个账户 → 多个环境随意切换</td>
+    <td>不可用</td>
+    <td>登录地反复跳变，行为信号先报警</td>
+  </tr>
+</table>
+<p>一个具体的落地规则：环境命名用 <code>主体-平台-站点-编号</code>，例如 <code>HK01-PP-US-03</code>；台账至少记环境 ID、绑定 IP、注册邮箱、开通日期、负责人五列。账号超过十个之后，没有台账基本等于放弃管理。</p>
+
+<h2>跨境电商浏览器的环境编排：四种映射，三种是错的</h2>
+<p>环境怎么和主体、IP、账户配对，比选哪款工具重要得多。</p>
+  
+  <blockquote>这是引用块，适合放重点结论或原话。</blockquote>
+
+  <p>图片写法（把图片和 html 放在同一仓库，例如 images/a.jpg）：</p>
+  <img src="images/a.jpg" alt="图片说明">
+
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
