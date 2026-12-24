@@ -243,12 +243,57 @@ dig +short TXT o-o.myaddr.l.google.com @ns1.google.com
 
 <h2>跨境电商浏览器的环境编排：四种映射，三种是错的</h2>
 <p>环境怎么和主体、IP、账户配对，比选哪款工具重要得多。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>映射方式</th>
+    <th>是否可用</th>
+    <th>原因</th>
+  </tr>
+  <tr>
+    <td>一个主体 → 多个环境（多站点、多品牌）</td>
+    <td>可用</td>
+    <td>每个环境独立 IP 与资料，主体一致反而更容易解释</td>
+  </tr>
+  <tr>
+    <td>一个环境 → 多个账户</td>
+    <td>不可用</td>
+    <td>存储与指纹共用，等于主动交出关联证据</td>
+  </tr>
+  <tr>
+    <td>多个主体 → 同一条 IP</td>
+    <td>不可用</td>
+    <td>IP 是最硬的连接器，比指纹更早被发现</td>
+  </tr>
+  <tr>
+    <td>一个账户 → 多个环境随意切换</td>
+    <td>不可用</td>
+    <td>登录地反复跳变，行为信号先报警</td>
+  </tr>
+</table>
+<p>一个具体的落地规则：环境命名用 <code>主体-平台-站点-编号</code>，例如 <code>HK01-PP-US-03</code>；台账至少记环境 ID、绑定 IP、注册邮箱、开通日期、负责人五列。账号超过十个之后，没有台账基本等于放弃管理。</p>
+
+<h2>排障顺序：账户被限时先查什么</h2>
+<p>大部分人查反了。建议按这个顺序，从最可能到最不可能：</p>
+<ol>
+  <li><code>资金路径：</code>提现卡、收款人、账户间互转，有没有共用；</li>
+  <li><code>资料复用：资料复用：</code>手机号、邮箱、地址、执照，有没有在其他账户出现过；</li>
+  <li><code>行为：</code>注册后多久开始收款，收款后多久提现，是否总在深夜操作；</li>
+  <li><code>网络层：</code>WebRTC 是否泄露、DNS 出口是否和 IP 同区；</li>
+  <li><code>设备指纹：</code>同一环境跨天是否稳定，不同环境之间是否重复。</li>
+</ol>
+<p>这个顺序的道理很简单：前三项是规则引擎和人工审核直接看的，后两项是辅助聚类用的。先把前三个排除掉，再谈指纹，能省掉大量无效调试。</p>
+
+<h2>LiliBrowser 在这套结构里的位置</h2>
+<p>放到上面的框架里，LiliBrowser 负责的正好是第二、五节里"设备与存储"那一格：</p>
+<ul>
+  <li>建环境时 50 项以上参数一次生成并冻结，UA、Canvas、WebGL、时区、语言、字体、GPU 互为配套，不给拼出矛盾组合；</li>
+  <li>在 Chromium 内核层改写返回值，页面里没有注入脚本痕迹；每个环境独立 Cookie、缓存、LocalStorage、IndexedDB；</li>
+  <li>支持 HTTP、HTTPS、SOCKS5 代理，绑定时校验 IP 归属地与指纹是否匹配；</li>
+  <li>本地 API 可接 Selenium、Puppeteer、Playwright，适合把上面的检查做成定时任务；</li>
+  <li>本地 API 可接 Selenium、Puppeteer、Playwright，适合把上面的检查做成定时任务；</li>
+</ul>
+<p>它的边界也很清楚：不改 IP、不管主体、不改变资金路径和行为节奏。永久免费、环境数量不限、不用绑卡，适合先把设备侧成本压到零，把预算留给真正决定成败的那一格</p>
   
-  <blockquote>这是引用块，适合放重点结论或原话。</blockquote>
-
-  <p>图片写法（把图片和 html 放在同一仓库，例如 images/a.jpg）：</p>
-  <img src="images/a.jpg" alt="图片说明">
-
   <p><a href="index.html">← 返回首页</a></p>
 </body>
 </html>
