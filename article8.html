@@ -20,6 +20,8 @@
   <h1>LiliBrowser 实战：从注册到提现，PayPal 多账号收款的环境隔离与排障手册</h1>
   <p class="meta">作者：LiliBrowser ｜ 2026-12-24｜ 分类：免费指纹浏览器</p>
 
+  <img src="images/配图11.png" alt="高质量的纯净指纹浏览器">
+  
   <p>账户被限制的时候，几乎所有人的第一反应都是"指纹是不是没做干净"。</p>
   <p>但真实情况里，指纹很少是主因。PayPal 这类支付机构的风控是分层跑的：规则引擎看资金和资料，人工审核看凭证能不能对上，设备指纹更多是用来做关联聚类的辅助变量。你花两周调 Canvas 噪声，最后卡在"提现卡和主体不是同一个人"上，这种情况非常常见。</p>
   <p>所以这篇文章不复述"怎么防封"，而是换一个顺序讲：先看账户从注册到提现要经过哪几道判定，再看每一道判定里，环境隔离到底能帮上多少。</p>
@@ -138,6 +140,9 @@
   
   <h2>防关联浏览器常漏的三个网络层细节</h2>
   <p>指纹做得再干净，网络层漏一个洞就白做。这三项很多教程不提，但都是可验证的。</p>
+
+  <img src="images/配图12.png" alt="高质量的纯净指纹浏览器">
+  
 <ol>
   <li>WebRTC 泄露内网 IP</li>
 <p>代理通常只代理了 HTTP/HTTPS 流量，WebRTC 走的是 UDP，一旦没被接管，STUN 协商会把本机内网地址甚至真实公网出口报出去。十几个"不同设备"报出同一个 <code>192.168.1.x</code>，关联立刻成立。</p>
@@ -212,6 +217,9 @@ dig +short TXT o-o.myaddr.l.google.com @ns1.google.com
 
 <h2>跨境电商浏览器的环境编排：四种映射，三种是错的</h2>
 <p>环境怎么和主体、IP、账户配对，比选哪款工具重要得多。</p>
+
+<img src="images/配图13.png" alt="高质量的纯净指纹浏览器">
+  
 <table border="1" cellpadding="8" cellspacing="0">
   <tr>
     <th>映射方式</th>
@@ -293,6 +301,8 @@ dig +short TXT o-o.myaddr.l.google.com @ns1.google.com
   <li>本地 API 可接 Selenium、Puppeteer、Playwright，适合把上面的检查做成定时任务；</li>
 </ul>
 <p>它的边界也很清楚：不改 IP、不管主体、不改变资金路径和行为节奏。永久免费、环境数量不限、不用绑卡，适合先把设备侧成本压到零，把预算留给真正决定成败的那一格</p>
+
+<blockquote>工具入口：<a href="https://www.lilibrowser.com/#kwd_github_github">www.lilibrowser.com</a></blockquote>
   
   <p><a href="index.html">← 返回首页</a></p>
 </body>
