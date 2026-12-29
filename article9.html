@@ -1,1 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>联盟营销批量账号怎么稳定跑量，不被清号？LiliBrowser 一环境一套指纹的隔离实操问答</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>联盟营销批量账号怎么稳定跑量，不被清号？LiliBrowser 一环境一套指纹的隔离实操问答</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-29 ｜ 分类：免费指纹浏览器</p>
+
+  <blockquote>跑量的账号不是因为运气差被清，而是网络、设备、行为、交易、内容五层信号同时指向一个人。这篇按「建环境 → 挂代理 → 验指纹 → 看信号 → 处置」的顺序拆开讲，每一步给可执行的参数和阈值，末尾说明 LiliBrowser 在这条链路上具体做了哪几件事、以及它不管什么</blockquote>
+
+  <h2>联盟营销批量账号为什么会被清号：五层信号叠加到阈值</h2>
+  <p>平台不会因为单个字段异常就封号，它做的是一张加权表：某一层出现矛盾，其他层再给点证据，分数过线就动手。所以「换个 IP 就好了」这种单点修复，通常在下一次跑量时重新出问题。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>层级</th>
+    <th>平台在看什么</th>
+    <th>常见的异常样子</th>
+    <th>你的自查动作</th>
+  </tr>
+  <tr>
+    <td>网络层</td>
+    <td>出口 IP、ASN、DNS、WebRTC</td>
+    <td>IP 在纽约，DNS 却在本地，WebRTC 漏出内网地址</td>
+    <td>开环境先跑 DNS / WebRTC 检测</td>
+  </tr>
+  <tr>
+    <td>设备层</td>
+    <td>UA、Canvas、WebGL、字体、时区</td>
+    <td>UA 写 Win11，字体集只有 Linux 那几款</td>
+    <td>参数成套核对，不单项手改</td>
+  </tr>
+  <tr>
+    <td>行为层</td>
+    <td>活跃时段、点击节奏、页面停留</td>
+    <td>40 个号同一分钟登录，曲线完全重合</td>
+    <td>按目标市场时区排班，错峰操作</td>
+  </tr>
+  <tr>
+    <td>交易层</td>
+    <td>支付方式、收款主体、退款率</td>
+    <td>一张卡给十几个号充值，退款率飙升</td>
+    <td>支付方式一号一套，盯退款与拒付</td>
+  </tr>
+  <tr>
+    <td>内容层</td>
+    <td>落地页模板、素材、统计像素</td>
+    <td>同一套模板、同一个统计 ID 换域名</td>
+    <td>模板去重，像素与统计 ID 全换</td>
+  </tr>
+</table>  
+<p><storng>判断口径：</storng>五层里同时出现两层以上矛盾，就停止放量，先修环境再跑。只修一层，等于把分数压低一点，下一次还会撞线。</p>
+
+  <h2>五层里同时出现两层以上矛盾，就停止放量，先修环境再跑。只修一层，等于把分数压低一点，下一次还会撞线。</h2>
+<p>批量账号的核心不是「多开窗口」，而是每个窗口对外表现成一台独立的设备。隔离做得粗，开十个窗口也只是十次同一个人登录。</p>
+
+<ol>
+  <li>联盟营销批量账号的环境隔离：50+ 指纹参数成组下发</li>
+<p>需要成套锁定的字段，最少是这 8 类，加起来 50 多个取值：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>参数组</th>
+    <th>关注点</th>
+    <th>不一致的典型后果不一致的典型后果</th>
+  </tr>
+  <tr>
+    <td>User-Agent / UA-CH</td>
+    <td>浏览器版本与平台标识必须同源</td>
+    <td><code>Sec-CH-UA-Platform</code> 写 Windows、<code>navigator.platform</code> 是 MacIntel</td>
+  </tr>
+  <tr>
+    <td>Canvas / WebGL</td>
+    <td>同一台机器多个环境渲染哈希相同</td>
+    <td>被判定为同一浏览器实例</td>
+  </tr>
+  <tr>
+    <td>时区</td>
+    <td>必须跟随代理城市，不跟本机系统</td>
+    <td>IP 在美东、时间戳却是 UTC+8</td>
+  </tr>
+  <tr>
+    <td>语言</td>
+    <td><code>Accept-Language</code> 与 <code>navigator.languages</code> 一致</td>
+    <td>头部是 en-US，页面内只有 zh-CN</td>
+  </tr>
+  <tr>
+    <td>GPU</td>
+    <td>渲染器、厂商字符串要像真实显卡</td>
+    <td>出现 <code>SwiftShader</code> 之类的虚拟渲染器</td>
+  </tr>
+  <tr>
+    <td>字体</td>
+    <td>字体集要与声明的系统匹配</td>
+    <td>系统写 Windows，字体却只有 DejaVu</td>
+  </tr>
+  <tr>
+    <td>分辨率 / DPR</td>
+    <td>分辨率与像素比要物理成立</td>
+    <td>1920×1080 配 DPR 2</td>
+  </tr>
+  <tr>
+    <td>Cookie / 存储</td>
+    <td>Cookie、localStorage、IndexedDB、Cache 分开</td>
+    <td>换号只清 Cookie，visitorId 还在</td>
+  </tr>
+</table>
+<p>一条经验：<storng>单项手改比不改更危险。</storng>人工把时区改成美东，其他字段还停在本地，等于造出一个现实中不存在的设备组合。</p>
+
+<li>联盟营销批量账号的代理绑定：一个环境一个城市级出口</li>
+<p>代理不是贴在浏览器上的全局开关，而是贴在环境上的属性。一个环境绑定一个出口，换环境才换 IP；同一环境里换 IP，等于这个号当天搬了家。</p>
+  <style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># 环境台账模板（建议跟环境一起版本管理，一份 YAML 管一批号）
+env: lili-us-ny-017
+group: offer-us-insurance      # 按客户 / offer / 目标市场分组
+fingerprint: fixed             # 参数成套生成后不再手改
+proxy:
+  type: socks5                 # 支持 http / https / socks5
+  host: 203.0.113.24           # 示例地址，替换为你自己的代理
+  port: 1080
+  city: new-york               # 城市级固定，不用大洲级轮换
+  bound_envs: 3                # 这个出口当前绑了几个环境，>5 就拆
+login:
+  email: ops+us017@example.com
+  first_login: 2026-12-01
+state: ramp                    # test / ramp / mature / paused / retired
+</code></pre>
+</ol>
+
+<h2>联盟营销批量账号不被清号的代理选型对照表</h2>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>代理类型</th>
+    <th>适用场景</th>
+    <th>主要风险</th>
+    <th>建议</th>
+  </tr>
+  <tr>
+    <td>机房 IP（DC）</td>
+    <td>公开数据采集、非登录态核验</td>
+    <td>ASN 一眼看出是数据中心</td>
+    <td>>不用于需要登录的联盟后台</td>
+  </tr>
+  <tr>
+    <td>静态住宅</td>
+    <td>联盟后台、广告账户长期登录</td>
+    <td>供应商 IP 段可能被同行用脏</td>
+    <td>上号前查 IP 历史与同段绑定数</td>
+  </tr>
+  <tr>
+    <td>ISP 代理</td>
+    <td>需要稳定长在线、又要住宅属性</td>
+    <td>城市选择少，价格偏高</td>
+    <td>长期跑量的主力号优先</td>
+  </tr>
+  <tr>
+    <td>移动代理</td>
+    <td>移动端落地页、支付流程核验</td>
+    <td>出口会随基站变化</td>
+    <td>只做验证，不做固定登录</td>
+  </tr>
+  <tr>
+    <td>轮换池</td>
+    <td>抓取、批量核验链接</td>
+    <td>城市、ASN 频繁变化</td>
+    <td>不进任何需要登录的环境</td>
+  </tr>
+</table>
+<p>选型的判断顺序：<storng>先定城市，再定类型，最后才是价格。</storng>城市定不下来，后面所有「时区、语言、活跃时段」都要跟着错。</p>
+
+  <h2>联盟营销批量账号稳定跑量的 7 天冷启动节奏</h2>
+  <p>新号不是开起来就能满量，前 7 天的动作决定了这个号后面能不能长期跑。</p>
+  <table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>天</th>
+    <th>预算 / 量级</th>
+    <th>当天动作</th>
+    <th>观察指标</th>
+  </tr>
+  <tr>
+    <td>D1</td>
+    <td>3%</td>
+    <td>只登录后台、看报表、熟悉界面</td>
+    <td>有无二次验证、有无异常提示</td>
+  </tr>
+  <tr>
+    <td>D2</td>
+    <td>10%</td>
+    <td>上 1 条测试链接，看跳转与追踪</td>
+    <td>点击是否入库、clickid 是否正常回传</td>
+  </tr>
+  <tr>
+    <td>D3</td>
+    <td>30%</td>
+    <td>小流量素材轮换 2 套</td>
+    <td>CTR 是否落在预期区间</td>
+  </tr>
+  <tr>
+    <td>D4</td>
+    <td>30%</td>
+    <td>保持不动，只观察</td>
+    <td>CR、EPC 波动幅度</td>
+  </tr>
+  <tr>
+    <td>D5</td>
+    <td>60%</td>
+    <td>补第二组素材</td>
+    <td>退款、拒付是否出现</td>
+  </tr>
+  <tr>
+    <td>D6</td>
+    <td>60%</td>
+    <td>检查代理出口与时区是否仍一致</td>
+    <td>IP 有没有漂移、DNS 有没有泄漏</td>
+  </tr>
+  <tr>
+    <td>D7</td>
+    <td>100%</td>
+    <td>满量，同时建下一个测试环境</td>
+    <td>审核状态、结算周期是否变化</td>
+  </tr>
+</table>
+<p>节奏之外还有一条：停投超过两周的号，回来不要直接满量。按 3% → 10% → 30% → 60% 爬一周再放，中途盯 CR 与审核状态。</p>
+
+  <h2>联盟营销批量账号环境隔离自查：三步验指纹</h2>
+  <p>打开环境之后，先做三件事，再把链接丢进去。</p>
+ <p><storng>第一步：看出口 IP 落在哪个城市</storng></p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># pip install requests
+import requests
+
+def check_exit(proxy_url: str) -> dict:
+    """proxy_url 形如 socks5h://user:pass@host:port 或 http://host:port"""
+    r = requests.get(
+        "https://ipinfo.io/json",
+        proxies={"http": proxy_url, "https": proxy_url},
+        timeout=10,
+    )
+    d = r.json()
+    print(f"出口 IP : {d.get('ip')}")
+    print(f"城市    : {d.get('city')}, {d.get('region')}, {d.get('country')}")
+    print(f"时区    : {d.get('timezone')}")
+    print(f"ASN     : {d.get('org')}")
+    return d
+</code></pre>
+
+<p><storng>第二步：核对环境里的时区、语言是否与出口城市一致</storng></p>
+  <style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>from datetime import datetime
+from zoneinfo import ZoneInfo
+
+def compare_timezone(ipinfo: dict, env_timezone: str) -> bool:
+    now_ip = datetime.now(ZoneInfo(ipinfo["timezone"]))
+    now_env = datetime.now(ZoneInfo(env_timezone))
+    same = now_ip.utcoffset() == now_env.utcoffset()
+    print(f"IP 时区 {ipinfo['timezone']} / 环境时区 {env_timezone} → {'一致' if same else '不一致，重建环境'}")
+    return same
+</code></pre>
+
+<p><storng>第三步：用 CDP 当干净访客，看落地页与跳转</storng></p>
+  <style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># pip install playwright && playwright install chromium
+import os
+from playwright.sync_api import sync_playwright
+
+CDP = os.environ["LILI_CDP_ENDPOINT"]  # 客户端提供的 CDP 地址，端口以实际返回为准
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(CDP)
+    ctx = browser.contexts[0]
+    page = ctx.new_page()
+    page.goto("https://ipinfo.io/json", wait_until="domcontentloaded")
+    print(page.inner_text("body"))
+    # 建议在这里加断言：城市、时区、语言三处必须与台账一致
+</code></pre>
+<blockquote>说明：LiliBrowser 提供 Local API 与 CDP 接口，可接入已有的 Selenium / Playwright / Puppeteer 脚本；官网对框架兼容性的表述是「还有待验证」，所以脚本上线前请在你自己的环境里跑通再批量用</blockquote>
+
+<h2>联盟营销批量账号不被清号的预警信号与 48 小时处置</h2>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>预警信号</th>
+    <th>通常含义</th>
+    <th>48 小时内该做的</th>
+  </tr>
+  <tr>
+    <td>后台突然要求重新验证身份</td>
+    <td>设备或网络信号变化</td>
+    <td>停量，核对代理与时区，不要连续重试登录</td>
+  </tr>
+  <tr>
+    <td>转化延迟入库超过 24 小时</td>
+    <td>追踪链路或审核状态变化</td>
+    <td>查 postback、查 clickid，先别加预算</td>
+  </tr>
+  <tr>
+    <td>同组账号集中收到同一条通知</td>
+    <td>关联判定已发生</td>
+    <td>冻结同组高危操作，逐个核环境参数</td>
+  </tr>
+  <tr>
+    <td>退款 / 拒付率明显上升</td>
+    <td>流量质量或落地页问题</td>
+    <td>下掉最差素材，检查条款页与支付流程</td>
+  </tr>
+  <tr>
+    <td>单量正常但 EPC 下滑</td>
+    <td>结算条款变化</td>
+    <td>去看后台条款，不要在环境上改参数</td>
+  </tr>
+  <tr>
+    <td>账号能登录但不能提链接</td>
+    <td>权限或合规复核</td>
+    <td>按事实、证据、请求三段写申诉</td>
+  </tr>
+</table>
+<p>处置原则只有一句：<storng>先冻结、再排查、最后才重建。</storng>封号后 48 小时内最忌讳的动作是「换一台机器、换一个环境、把同一个业务重新开起来」，这在链路里就是规避风控的证据。</p>
+
+<h2>联盟营销批量账号稳定跑量用什么工具：LiliBrowser 环境隔离实操</h2>
+<p>LiliBrowser 做的是上面这条链路里「环境侧的技术隔离」这一段，官网对应的场景页是 联盟营销解决方案，客户端在 下载页（Windows x64 / macOS Apple 芯片，当前版本 v0.2.33）。</p>
+<ol>
+  <li>建环境——一环境一套指纹</li>
+  <p>新建环境时 UA、Canvas、WebGL、时区、语言、GPU、字体、分辨率共 50+ 参数成套生成，一个环境对外就是一台独立设备。环境之间浏览数据完全隔离，可以同时打开并行跑。</p>
+  <li>挂代理——按环境绑定，一个出口对一个号</li>
+  <p>支持 HTTP / HTTPS / SOCKS5，代理写在环境上而不是浏览器全局；独立的代理列表能看到每个出口 IP 当前绑定了几个环境，也能随时检测连接，核对各目标市场是否通。</p>
+  <li>验指纹——用干净环境当访客</li>
+  <p>新建的环境不带任何 Cookie 和登录记录，最适合拿来核验推广链接跳转、落地页加载、地区优惠是否按预期展示，不用退出正在跑的号。</p>
+  <li>管规模——分组、批量、权限</li>
+  <p>按客户 / Offer / 目标市场给环境分组，支持按名称搜索、按分组与运行状态筛选；勾选多个环境可批量启动、批量移组、移入回收站；成员按角色分配分组权限，操作日志可筛选可导出，交接和举证都有据可查。</p>
+  <li>存数据——本地加密</li>
+  <p>环境数据本地 AES-256 加密、不上云；浏览器本身永久免费、不限环境数量、按会话期使用。</p>
+</ol>
+<p><storng>环境数据本地 AES-256 加密、不上云；浏览器本身永久免费、不限环境数量、按会话期使用。</storng></p>
+<ul>
+  <li>不提供代理 IP 资源，出口 IP 要自己准备并核对城市；</li>
+  <li>不改变账号主体、资料真实性与流量质量，账户数量与操作必须符合各平台规定；</li>
+  <li>macOS 只有 Apple 芯片版，没有 Linux 客户端和移动端；</li>
+  <li>环境跨机器导出 / 导入未在官网说明，多机协作目前按重建环境规划；</li>
+  <li>官网对 Selenium / Playwright / Puppeteer 的兼容性标注为「还有待验证」。</li>
+</ul>
+
+<h2>联盟营销批量账号常见问答：清号、代理与环境隔离</h2>
+<p><storng>Q1：一个号一个环境，是不是就不会被清号？</storng></p>
+<p> 不是。环境隔离只解决「设备与网络不互相矛盾」这一层，账号主体真实性、资料复用、流量真假、退款率、平台允许的账号数量，都不在环境能力范围内。隔离做得再好，业务本身违规照样被清。</p>
+<p><storng>Q2：同一台机器开几十个环境，会不会被识别成同一台设备？</storng></p>
+<p> 取决于参数是否成套下发。参数成组生成、彼此自洽时，每个环境对平台是一台独立设备；如果你只手改时区或 UA，其余字段还是本机的，那就仍然是同一台机器。</p>
+<p><storng>Q3：代理能不能共用？一个 IP 挂几个号算安全？</storng><p>
+<p>不建议共用。同一个 C 段挂十几个号，等于把关联图画好交给平台。实操上单个出口绑定的环境数控制在 5 个以内，超过就拆，每周查一次绑定表。</p>
+<p><storng>Q4：新号上线前最该做什么？ </storng></p>
+<p>先定城市级 IP，再建环境，最后验指纹——顺序不能反。先登录再补代理，等于这个号第一天在本地上线、第二天搬去海外，中间那次登录本身就是一条异常记录。</p>
+<p><storng>Q5：能不能用脚本批量操作？</storng></p>
+<p>可以，Local API 与 CDP 支持接入已有自动化程序；但批量动作本身也有行为特征，登录、改支付、提链接这类高危操作建议错峰、分批，不要同一分钟全做一遍。</p>
+
+<h2>结语：联盟营销批量账号稳定跑量的边界</h2>
+<p>稳定跑量这件事，靠的是「环境不矛盾、行为像人、业务合规」三件事同时成立，缺一件都会在某个时间点被清。工具能做的是把第一件做扎实：一环境一套指纹、一个出口对一个号、参数成套不改、日志留得住。剩下的两件，只能靠自己的运营纪律。</p>
+<ul>
+  <li></li>
+</ul>
+  
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
