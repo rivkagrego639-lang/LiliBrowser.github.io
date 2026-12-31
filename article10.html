@@ -21,6 +21,7 @@
   <p class="meta">作者：LiliBrowser ｜ 2026-12-31 ｜ 分类：免费指纹浏览器</p>
 
   <blockquote>一套可照抄的目录规范、配置字段与日常节奏，用来把「20 个社媒号」从手工操作变成可维护的工作流。适用桌面端 Windows x64、macOS Apple 芯片</blockquote>
+<img src="images/配图17.png" alt="高质量的纯净指纹浏览器">
   
   <h2>隔离工作流概述</h2>
   <p>这套工作流解决三个问题：认不出、挤在一起、时间没有边界。</p>
@@ -184,6 +185,86 @@ for chunk in $(echo "$ids" | xargs -n "$BATCH"); do
   sleep 5   # 批间冷却，避免内存被打满
 done 
 </code></pre>
+
+<h2>隔离工作流的日常运行节奏</h2>
+<p>一天切成三块，不按号切，按动作切。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>时段</th>
+    <th>时长</th>
+    <th>动作</th>
+    <th>环境操作</th>
+  </tr>
+  <tr>
+    <td>早</td>
+    <td>20–30 min</td>
+    <td>看数据、回私信、处理异常</td>
+    <td>逐个打开，只看不发</td>
+  </tr>
+  <tr>
+    <td>中</td>
+    <td>40 min</td>
+    <td>按平台分组发内容</td>
+    <td>整组批量启动，发完即关页面</td>
+  </tr>
+  <tr>
+    <td>晚</td>
+    <td>30 min</td>
+    <td>互动、看同行、存选题</td>
+    <td>只开互动频繁的几个号</td>
+  </tr>
+  <tr>
+    <td>缓冲</td>
+    <td>20 min</td>
+    <td>验证码、登录失效、页面异常</td>
+    <td>标记「待人工」，别硬闯</td>
+  </tr>
+</table>
+<p>单号日均 3–5 分钟，20 个号约 1.5 小时。超过 2 小时通常意味着流程有重复动作，而不是号太多。</p>
+<p>硬件约束写在这里：8G 内存稳定并行 6–8 个环境（系统占 3–4G，单环境 300–500MB），16G 是 20 个号比较舒服的起点。批量启动要分批，别一次拉满。</p>
+<img src="images/配图18.png" alt="高质量的纯净指纹浏览器">
+
+<h2><img src="images/配图14.png" alt="高质量的纯净指纹浏览器"></h2>
+<p>半自动化的边界：脚本做机械动作，人做判断。</p>
+<ul>
+  <li><code>Local API：</code>按环境 ID 查询与启动，适合批量拉起与状态巡检。</li>
+  <li><code>CDP：</code>接管已启动的浏览器上下文，适合抓数、截图、导出。</li>
+  <li>框架：Playwright / Puppeteer / Selenium 均有对应接法，官方标注兼容性「有待验证」，先单环境试通再批量。</li>
+  <li>前提：本机 API 服务常驻，电脑不休眠。</li>
+</ul>
+<p>按分组分批起，是最省事也最稳的写法：</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># 伪代码示意：分组名、路径、字段以官方文档为准
+GROUP="US-主号"; BATCH=6
+ids=$(lili env list --group "$GROUP" --format id)
+for chunk in $(echo "$ids" | xargs -n "$BATCH"); do
+  for id in $chunk; do lili env start "$id" & done
+  wait
+  sleep 5   # 批间冷却，避免内存被打满
+done
+</code></pre>
+  
 <p>不建议自动化的部分：发布、点赞、关注、私信。这类动作上量之后，问题不在工具，在节奏。</p> 
  
 <h2>隔离工作流的能力边界</h2>
@@ -205,8 +286,7 @@ done
 <p>通常一到两周。真正花时间的是前 20 个环境的配置，不是日常运行。</p>
 
 <p>维护建议：每次新增或停用一个环境，同步更新分组与台账；每月检查一次代理到期日，每季度清一次长期无产出的号。</p>
-<p>参考</p>
-  
+<p>参考</p><blockquote><a href="https://www.lilibrowser.com/#kwd_github_github">LiliBrowser 官网</a></blockquote><p>·</p><blockquote><a href="https://www.lilibrowser.com/social-marketing/">社媒多账号方案</a></blockquote>  
   <p><a href="index.html">← 返回首页</a></p>
 </body>
 </html>
