@@ -1,1 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>一个人管 20 个社媒号：LiliBrowser 指纹浏览器隔离工作流与配置清单</title>
+  <style>
+    body { font-family: -apple-system, "Microsoft YaHei", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #222; }
+    h1 { font-size: 28px; border-bottom: 2px solid #eee; padding-bottom: 12px; }
+    h2 { font-size: 22px; margin-top: 32px; }
+    .meta { color: #888; font-size: 14px; margin-bottom: 24px; }
+    a { color: #1a73e8; }
+    blockquote { background: #f6f8fa; border-left: 4px solid #1a73e8; margin: 16px 0; padding: 12px 16px; color: #444; }
+    img { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← 返回首页</a></p>
 
+  <h1>一个人管 20 个社媒号：LiliBrowser 指纹浏览器隔离工作流与配置清单</h1>
+  <p class="meta">作者：LiliBrowser ｜ 2026-12-31 ｜ 分类：免费指纹浏览器</p>
+
+  <blockquote>一套可照抄的目录规范、配置字段与日常节奏，用来把「20 个社媒号」从手工操作变成可维护的工作流。适用桌面端 Windows x64、macOS Apple 芯片</blockquote>
+  
+  <h2>隔离工作流概述</h2>
+  <p>这套工作流解决三个问题：认不出、挤在一起、时间没有边界。</p>
+  <p>核心约定只有两条：</p>
+  <ol>
+    <li>一环境一号，环境数量不设限，不为省额度做妥协。</li>
+    <li>一环境一出口，代理绑定在环境上，不随启动变化。</li>
+  </ol>
+  <p>工作流本身不含 IP 采购，也不含内容策略；它只保证「每个号有独立、稳定、可核对的运行环境」。</p>
+
+  <h2>隔离工作流的目录与命名规范</h2>
+  <p>环境列表就是这套工作流的“目录”。命名不规范，后面所有操作都会变慢。</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code>分组（Group）
+└── 平台-地区-定位-序号      ← 环境名，例：IG-US-引流-03
+    ├── 绑定平台            例：Instagram
+    ├── 代理城市            例：Los Angeles
+    ├── 到期日              例：2027-03-14
+    └── 定位                主号 / 引流 / 测试
+</code></pre>
+ <p>命名规则：</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>段位</th>
+    <th>取值</th>
+    <th>规则</th>
+  </tr>
+  <tr>
+    <td>平台</td>
+    <td>FB / IG / TT / YT / X / LI</td>
+    <td>两字母以内，便于排序</td>
+  </tr>
+  <tr>
+    <td>地区</td>
+    <td>城市缩写或国家码</td>
+    <td>与代理城市一致</td>
+  </tr>
+  <tr>
+    <td>定位</td>
+    <td>main / traffic / test</td>
+    <td>与账号表的定位一致</td>
+  </tr>
+  <tr>
+    <td>序号</td>
+    <td>01–99</td>
+    <td>同平台同地区内递增、补零</td>
+  </tr>
+</table>
+<p>反面示例：<code>新建环境 1</code>、<code>test</code>、<code>abc</code>。20 个之后，这三种命名会让你每天多花半小时找环境。</p>
+
+<h2>隔离工作流的配置清单</h2>
+<p>每个环境上线前，这张表要填满。</p>
+<table border="1" cellpadding="8" cellspacing="0">
+  <tr>
+    <th>字段</th>
+    <th>取值示例</th>
+    <th>校验方式</th>
+  </tr>
+  <tr>
+    <td>环境名</td>
+    <td>IG-US-引流-03</td>
+    <td>人工核对命名规则</td>
+  </tr>
+  <tr>
+    <td>指纹</td>
+    <td>创建时生成并冻结</td>
+    <td>同一环境连开三次，Canvas 哈希不变</td>
+  </tr>
+  <tr>
+    <td>代理协议</td>
+    <td>HTTP / HTTPS / SOCKS5</td>
+    <td>与供应商提供的一致</td>
+  </tr>
+  <tr>
+    <td>出口 IP</td>
+    <td>104.x.x.x</td>
+    <td>代理列表内查看出口</td>
+  </tr>
+  <tr>
+    <td>出口城市</td>
+    <td>Los Angeles</td>
+    <td>与目标市场一致</td>
+  </tr>
+  <tr>
+    <td>时区</td>
+    <td>America/Los_Angeles</td>
+    <td>与出口城市同区</td>
+  </tr>
+  <tr>
+    <td>语言</td>
+    <td>en-US</td>
+    <td>与落地页语言一致</td>
+  </tr>
+  <tr>
+    <td>WebRTC</td>
+    <td>不泄漏真实 IP</td>
+    <td>检测站实测一次</td>
+  </tr>
+  <tr>
+    <td>DNS 出口</td>
+    <td>与 IP 同地区</td>
+    <td>检测站实测一次</td>
+  </tr>
+  <tr>
+    <td>IP 到期日</td>
+    <td>2027-03-14</td>
+    <td>提前 7 天续费</td>
+  </tr>
+</table>
+<p>清单里最常被跳过的是「时区」和「DNS」两行。前者靠绑定后的一致性校验能挡一半，但它只给提示、不改参数；后者只能自己测。</p>
+<p>留档建议：把每个环境的字段写成 JSON，跟台账放一个目录，换机器时按它重建。</p>
+<style>
+  .code-block {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 14px;
+    margin: 16px 0;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+  }
+  .code-inline {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    background: #f2f4f7;
+    color: #c7254e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+</style>
+
+<pre class="code-block"><code># 伪代码示意：分组名、路径、字段以官方文档为准
+GROUP="US-主号"; BATCH=6
+ids=$(lili env list --group "$GROUP" --format id)
+for chunk in $(echo "$ids" | xargs -n "$BATCH"); do
+  for id in $chunk; do lili env start "$id" & done
+  wait
+  sleep 5   # 批间冷却，避免内存被打满
+done 
+</code></pre>
+<p>不建议自动化的部分：发布、点赞、关注、私信。这类动作上量之后，问题不在工具，在节奏。</p> 
+ 
+<h2>隔离工作流的能力边界</h2>
+<p>写清楚，避免把工具当万能药。</p>
+<p><code>做得到的：</code>环境隔离（Cookie / 缓存 / 本地存储分开）、指纹创建时冻结、按环境绑代理、分组与批量启动、三级权限与操作日志导出、本地 AES-256 加密存储。</p>
+<p><code>做不到的：</code>不提供代理 IP（需自备 HTTP/HTTPS/SOCKS5）；不覆盖云手机场景；暂不支持 Linux 客户端；不保证账号能活，平台规则不归工具管。</p>
+<p><code>需要人做的：</code>IP 采购与续费、时区语言参数的最终确认、行为节奏、内容质量。</p>
+
+<h2>需要人做的：</h2>
+<p><code>Q：20 个环境要 20 条 IP？</code></p>
+<p>是。一环境一出口，运营参考值，不是平台规则。</p>
+<p><code>Q：指纹会不会每次启动变？。</code></p>
+<p>不会。创建时生成并冻结，同一环境反复打开是同一套。</p>
+<p><code>Q：绑了代理还要自己改时区吗？</code></p>
+<p>要。产品只做「IP 与时区、语言」的一致性校验并提示，不自动改写。</p>
+<p><code>Q：换电脑怎么办？</code></p>
+<p>登录态本地加密存储，不上云，需要重新登录；环境参数按本清单重建，所以清单要留档。</p>
+<p><code>Q：20 个号会用多久把这套跑顺？ </code></p>
+<p>通常一到两周。真正花时间的是前 20 个环境的配置，不是日常运行。</p>
+
+<p>维护建议：每次新增或停用一个环境，同步更新分组与台账；每月检查一次代理到期日，每季度清一次长期无产出的号。</p>
+<p>参考</p>
+  
+  <p><a href="index.html">← 返回首页</a></p>
+</body>
+</html>
